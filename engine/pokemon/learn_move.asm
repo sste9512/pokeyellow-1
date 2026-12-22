@@ -116,7 +116,6 @@ TryingToLearn:
 	call CopyData
 	callfar FormatMovesString
 	pop hl
-.loop
 	push hl
 	ld hl, WhichMoveToForgetText
 	call PrintText
@@ -156,28 +155,14 @@ TryingToLearn:
 	pop hl
 	bit B_PAD_B, a
 	jr nz, .cancel
-	push hl
+	; modified: HM moves can now be forgotten (IsMoveHM check removed)
 	ld a, [wCurrentMenuItem]
 	ld c, a
 	ld b, 0
 	add hl, bc
-	ld a, [hl]
-	push af
-	push bc
-	call IsMoveHM
-	pop bc
-	pop de
-	ld a, d
-	jr c, .hm
-	pop hl
-	add hl, bc
+	ld a, [hl] ; move being forgotten, used by caller for ForgotAndText
 	and a
 	ret
-.hm
-	ld hl, HMCantDeleteText
-	call PrintText
-	pop hl
-	jr .loop
 .cancel
 	scf
 	ret
@@ -243,8 +228,4 @@ PoofText:
 	text_pause
 ForgotAndText:
 	text_far _ForgotAndText
-	text_end
-
-HMCantDeleteText:
-	text_far _HMCantDeleteText
 	text_end
