@@ -2,7 +2,13 @@ GainExperience:
 	ld a, [wLinkState]
 	cp LINK_STATE_BATTLING
 	ret z ; return if link battle
+; modified: reset EXP.SHARE state (see .done)
+	xor a
+	ld [wExpShareMode], a
+	ld [wExpShareAmount], a
+	ld [wExpShareAmount + 1], a
 	call DivideExpDataByNumMonsGainingExp
+.startPartyLoop ; modified: also re-entered for the EXP.SHARE pass
 	ld hl, wPartyMon1
 	xor a
 	ld [wWhichPokemon], a
@@ -17,9 +23,18 @@ GainExperience:
 	ld c, a
 	ld b, FLAG_TEST
 	predef FlagActionPredef
+	pop hl
+; modified: in the EXP.SHARE pass, only mons that didn't fight gain exp
+	ld a, [wExpShareMode]
+	and a
+	jr z, .notExpSharePass
+	ld a, c
+	and a
+	jp nz, .nextMon ; this mon already got its full share
+	jp .expShareMon
+.notExpSharePass
 	ld a, c
 	and a ; is mon's gain exp flag set?
-	pop hl
 	jp z, .nextMon ; if mon's gain exp flag not set, go to next mon
 	ld de, (MON_HP_EXP + 1) - (MON_HP + 1)
 	add hl, de
@@ -89,6 +104,34 @@ GainExperience:
 	inc hl
 	inc hl
 	inc hl
+; modified: if this is the mon in battle, save 1/4 of its exp gain for EXP.SHARE
+	ld a, [wPlayerMonNumber]
+	ld b, a
+	ld a, [wWhichPokemon]
+	cp b
+	jr nz, .addExp
+	ldh a, [hQuotient + 2]
+	ld b, a
+	ldh a, [hQuotient + 3]
+	ld c, a
+	srl b
+	rr c
+	srl b
+	rr c
+	ld a, b
+	ld [wExpShareAmount], a
+	ld a, c
+	ld [wExpShareAmount + 1], a
+	jr .addExp
+; modified: EXP.SHARE pass entry; hl = party mon's HP + 1. No stat exp is given.
+.expShareMon
+	ld bc, (MON_EXP + 2) - (MON_HP + 1)
+	add hl, bc
+	ld a, [wExpShareAmount]
+	ldh [hQuotient + 2], a
+	ld a, [wExpShareAmount + 1]
+	ldh [hQuotient + 3], a
+.addExp
 ; add the gained exp to the party mon's exp
 	ld b, [hl]
 	ldh a, [hQuotient + 3]
@@ -145,9 +188,14 @@ GainExperience:
 	push hl
 	ld a, [wWhichPokemon]
 	ld hl, wPartyMonNicks
-	call GetPartyMonName
+	call GetPartyMonName ; also needed for GrewLevelText
+; modified: the EXP.SHARE pass is silent unless the mon levels up
+	ld a, [wExpShareMode]
+	and a
+	jr nz, .skipGainedText
 	ld hl, GainedText
 	call PrintText
+.skipGainedText
 	xor a ; PLAYER_PARTY_DATA
 	ld [wMonDataLocation], a
 	call LoadMonData
@@ -282,6 +330,26 @@ GainExperience:
 	call AddNTimes
 	jp .partyMonLoop
 .done
+; modified: if EXP.SHARE is in the bag, run the loop again to give mons that
+; didn't fight 1/4 of the battling mon's gain. Skipped during the EXP.ALL pass.
+	ld a, [wExpShareMode]
+	and a
+	jr nz, .expShareDone
+	ld a, [wBoostExpByExpAll]
+	and a
+	jr nz, .expShareDone
+	ld a, [wExpShareAmount]
+	ld b, a
+	ld a, [wExpShareAmount + 1]
+	or b
+	jr z, .expShareDone ; nothing to share
+	ld b, EXP_SHARE
+	call IsItemInBag
+	jr z, .expShareDone
+	ld a, TRUE
+	ld [wExpShareMode], a
+	jp .startPartyLoop
+.expShareDone
 	ld hl, wPartyGainExpFlags
 	xor a
 	ld [hl], a ; clear gain exp flags

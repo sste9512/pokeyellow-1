@@ -257,3 +257,4 @@ TMHMList_DrawEntries:
 
 NoTMHMsText:
 	db "No TMs or HMs.@"
+

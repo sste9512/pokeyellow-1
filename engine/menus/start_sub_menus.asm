@@ -315,8 +315,26 @@ ErasePartyMenuCursors::
 ItemMenuLoop:
 	call LoadScreenTilesFromBuffer2DisableBGTransfer
 	call RunDefaultPaletteCommand
+	jr ItemMenu_Show ; modified: keep the current [wItemMenuMode]
+
+; modified: new start menu entry; same menu as ITEM, showing only key items
+StartMenu_KeyItems::
+	ld a, BAG_MENU_KEY_ITEMS
+	jr ItemMenu_SetMode
 
 StartMenu_Item::
+	ld a, BAG_MENU_ITEMS ; modified
+ItemMenu_SetMode:
+; ITEM and KEY ITEMS share the saved cursor/scroll position, so start at the top
+; when switching from one to the other
+	ld hl, wItemMenuMode
+	cp [hl]
+	ld [hl], a
+	jr z, ItemMenu_Show
+	xor a
+	ld [wListScrollOffset], a
+	ld [wBagSavedMenuItem], a
+ItemMenu_Show:
 	ld a, [wLinkState]
 	dec a ; is the player in the Colosseum or Trade Centre?
 	jr nz, .notInCableClubRoom
@@ -333,9 +351,13 @@ StartMenu_Item::
 	ld [wPrintItemPrices], a
 	ld a, ITEMLISTMENU
 	ld [wListMenuID], a
+; modified: show only this menu's pocket (sets wListCount, and wListPointer for key items)
+	ld a, [wItemMenuMode]
+	ld d, a
+	callfar PrepareBagItemMenu
 	ld a, [wBagSavedMenuItem]
 	ld [wCurrentMenuItem], a
-	call DisplayListMenuID
+	call DisplayListMenuIDKeepCount ; modified: was DisplayListMenuID
 	ld a, [wCurrentMenuItem]
 	ld [wBagSavedMenuItem], a
 	jr nc, .choseItem
@@ -345,6 +367,11 @@ StartMenu_Item::
 	call UpdateSprites
 	jp RedisplayStartMenu
 .choseItem
+; modified: turn the list index into a bag index for UseItem/TossItem
+	callfar GetBagIndexOffset ; e = offset
+	ld a, [wWhichPokemon]
+	add e
+	ld [wWhichPokemon], a
 ; erase menu cursor (blank each tile in front of an item name)
 	ld a, ' '
 	ldcoord_a 5, 4
@@ -433,7 +460,7 @@ StartMenu_Item::
 	call RestoreScreenTilesAndReloadTilePatterns
 	pop af
 	ld [wUpdateSpritesEnabled], a
-	jp StartMenu_Item
+	jp ItemMenu_Show ; modified: was StartMenu_Item, keep the current [wItemMenuMode]
 .partyMenuNotDisplayed
 	pop af
 	ld [wUpdateSpritesEnabled], a

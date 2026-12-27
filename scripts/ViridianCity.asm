@@ -328,6 +328,18 @@ ViridianCityOldMan2Text:
 .completed_training
 	ld hl, .LosingMyTouchText
 	call PrintText
+	; modified: the old man gives the player 5 POKé BALLs after the catch tutorial
+	ld hl, .TakeTheseBallsText
+	call PrintText
+	lb bc, POKE_BALL, 5
+	call GiveItem
+	jr nc, .bag_full
+	ld hl, .ReceivedBallsText
+	call PrintText
+	jr .done
+.bag_full
+	ld hl, .BallsNoRoomText
+	call PrintText
 .done
 	jp TextScriptEnd
 
@@ -337,6 +349,20 @@ ViridianCityOldMan2Text:
 
 .LosingMyTouchText:
 	text_far _ViridianCityOldManLosingMyTouchText
+	text_end
+
+; modified: texts for the tutorial POKé BALL gift
+.TakeTheseBallsText:
+	text_far _ViridianCityOldManTakeTheseBallsText
+	text_end
+
+.ReceivedBallsText:
+	text_far _ViridianCityOldManReceivedBallsText
+	sound_get_item_1
+	text_end
+
+.BallsNoRoomText:
+	text_far _ViridianCityOldManBallsNoRoomText
 	text_end
 
 ViridianCitySignText:

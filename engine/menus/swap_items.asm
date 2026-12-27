@@ -2,24 +2,17 @@ HandleItemListSwapping::
 	ld a, [wListMenuID]
 	cp ITEMLISTMENU
 	jp nz, DisplayListMenuIDLoop ; only rearrange item list menus
-	push hl
-	ld hl, wListPointer
-	ld a, [hli]
-	ld h, [hl]
-	ld l, a
-	inc hl ; hl = beginning of list entries
+; modified: Cancel is found by index against [wListCount] instead of by the $ff
+; terminator, since the bag menu can hide entries after [wListCount] (TMs/HMs)
 	ld a, [wCurrentMenuItem]
 	ld b, a
 	ld a, [wListScrollOffset]
 	add b
-	add a
-	ld c, a
-	ld b, 0
-	add hl, bc ; hl = address of currently selected item entry
-	ld a, [hl]
-	pop hl
-	inc a
+	ld b, a
+	ld a, [wListCount]
+	cp b
 	jp z, DisplayListMenuIDLoop ; ignore attempts to swap the Cancel menu item
+	jp c, DisplayListMenuIDLoop
 	ld a, [wMenuItemToSwap] ; ID of item chosen for swapping (counts from 1)
 	and a ; has the first item to swap already been chosen?
 	jr nz, .swapItems
@@ -116,8 +109,11 @@ HandleItemListSwapping::
 	ld h, [hl]
 	ld l, a
 	dec [hl] ; decrease the number of items
-	ld a, [hl]
-	ld [wListCount], a ; update number of items variable
+; modified: decrement the shown count instead of copying the real count,
+; which also includes hidden entries
+	ld hl, wListCount
+	dec [hl]
+	ld a, [hl] ; update number of items variable
 	cp 1
 	jr nz, .skipSettingMaxMenuItemID
 	ld [wMaxMenuItem], a ; if the number of items is only one now, update the max menu item ID

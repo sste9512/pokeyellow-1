@@ -10,7 +10,7 @@ InitPlayerData2:
 	ld [wPlayerID + 1], a
 
 	ld a, $ff
-	ld [wUnusedPlayerDataByte], a
+	ld [wItemMenuMode], a ; modified: was wUnusedPlayerDataByte; always set before it's read
 
 	ld a, 90 ; initialize happiness to 90
 	ld [wPikachuHappiness], a

@@ -1,6 +1,25 @@
 DEF BAG_ITEM_CAPACITY EQU 20
 DEF PC_ITEM_CAPACITY  EQU 50
 
+; modified: PrepareBagItemMenu modes (input d), also stored in wItemMenuMode
+	const_def
+	const BAG_MENU_ITEMS     ; 0 start menu ITEM: regular items only
+	const BAG_MENU_BATTLE    ; 1 battle bag: regular items + POKE_FLUTE
+	const BAG_MENU_KEY_ITEMS ; 2 start menu KEY ITEMS: POKE_FLUTE + key items
+	const BAG_MENU_BALLS     ; 3 battle BALLS: balls only
+
+; modified: bag sort order used by PrepareBagItemMenu (GetBagItemMenuGroup)
+	const_def
+	const BAG_GROUP_BALL    ; 0 MASTER_BALL-POKE_BALL
+	const BAG_GROUP_REGULAR ; 1
+	const BAG_GROUP_FLUTE   ; 2 POKE_FLUTE (key item, but also usable in battle)
+	const BAG_GROUP_KEY     ; 3 KeyItemFlags items, EXP_ALL, EXP_SHARE
+	const BAG_GROUP_MACHINE ; 4 TMs/HMs
+
+; modified: battle menu IDs (wCurrentMenuItem / wBattleAndStartSavedMenuItem);
+; 0-3 are the original FIGHT, ITEM, <PK><MN>, RUN slots
+DEF BATTLE_MENU_BALLS EQU 4
+
 ; text box IDs
 	const_def 1
 	const MESSAGE_BOX                       ; $01

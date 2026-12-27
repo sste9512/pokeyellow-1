@@ -436,3 +436,4 @@ INCLUDE "data/items/mart_inventories.asm"
 SECTION "TM HM List", ROMX
 
 INCLUDE "engine/menus/tmhm_list.asm"
+INCLUDE "engine/menus/bag_pockets.asm" ; modified: bag pocket sorting for the item menus

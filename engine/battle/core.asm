@@ -2140,6 +2140,8 @@ DisplayBattleMenu::
 	ld a, [wBattleAndStartSavedMenuItem]
 	ld [wCurrentMenuItem], a
 	ld [wLastMenuItem], a
+	cp BATTLE_MENU_BALLS ; modified: was the BALLS column selected last time?
+	jr z, .ballsColumn
 	sub 2 ; check if the cursor is in the left column
 	jr c, .leftColumn
 ; cursor is in the right column
@@ -2154,7 +2156,9 @@ DisplayBattleMenu::
 ; put cursor in left column for normal battle menu (i.e. when it's not a Safari battle)
 	ldcoord_a 15, 14 ; clear upper cursor position in right column
 	ldcoord_a 15, 16 ; clear lower cursor position in right column
+	ldcoord_a 1, 14 ; modified: clear cursor position in BALLS column
 	ld b, $9 ; top menu item X
+	ld c, PAD_RIGHT | PAD_LEFT | PAD_A ; modified: left goes to the BALLS column
 	jr .leftColumn_WaitForInput
 .safariLeftColumn
 	ldcoord_a 13, 14
@@ -2164,6 +2168,7 @@ DisplayBattleMenu::
 	lb bc, 1, 2
 	call PrintNumber
 	ld b, $1 ; top menu item X
+	ld c, PAD_RIGHT | PAD_A ; modified: no BALLS column in the Safari menu
 .leftColumn_WaitForInput
 	ld hl, wTopMenuItemY
 	ld a, $e
@@ -2174,11 +2179,38 @@ DisplayBattleMenu::
 	inc hl
 	ld a, $1
 	ld [hli], a ; wMaxMenuItem
-	ld [hl], PAD_RIGHT | PAD_A ; wMenuWatchedKeys
+	ld [hl], c ; wMenuWatchedKeys ; modified: was PAD_RIGHT | PAD_A
 	call HandleMenuInput
 	bit B_PAD_RIGHT, a
 	jr nz, .rightColumn
+	bit B_PAD_LEFT, a ; modified
+	jr nz, .ballsColumn
 	jr .AButtonPressed ; the A button was pressed
+; modified: new BALLS column (normal battles only), one entry at the left
+.ballsColumn
+	ld a, ' '
+	ldcoord_a 9, 14 ; clear cursor positions in the FIGHT/ITEM column
+	ldcoord_a 9, 16
+	ldcoord_a 15, 14 ; clear cursor positions in the <PK><MN>/RUN column
+	ldcoord_a 15, 16
+	xor a
+	ld [wCurrentMenuItem], a
+	ld hl, wTopMenuItemY
+	ld a, $e
+	ld [hli], a ; wTopMenuItemY
+	ld a, $1
+	ld [hli], a ; wTopMenuItemX
+	inc hl
+	inc hl
+	xor a
+	ld [hli], a ; wMaxMenuItem
+	ld [hl], PAD_RIGHT | PAD_A ; wMenuWatchedKeys
+	call HandleMenuInput
+	bit B_PAD_RIGHT, a
+	jr nz, .leftColumn
+	ld a, BATTLE_MENU_BALLS
+	ld [wCurrentMenuItem], a
+	jr .AButtonPressed
 .rightColumn ; put cursor in right column of menu
 	ld a, [wBattleType]
 	cp BATTLE_TYPE_SAFARI
@@ -2211,7 +2243,7 @@ DisplayBattleMenu::
 	ld [hli], a ; wMenuWatchedKeys
 	call HandleMenuInput
 	bit B_PAD_LEFT, a
-	jr nz, .leftColumn ; if left was pressed, jump
+	jp nz, .leftColumn ; if left was pressed, jump ; modified: was jr (out of range)
 	ld a, [wCurrentMenuItem]
 	add $2 ; if we're in the right column, the actual id is +2
 	ld [wCurrentMenuItem], a
@@ -2266,8 +2298,14 @@ DisplayBattleMenu::
 	text_end
 
 .upperLeftMenuItemWasNotSelected ; a menu item other than the upper left item was selected
+; modified: BALLS opens the bag showing only balls; ITEM shows the battle bag
+	ld b, BAG_MENU_BALLS
+	cp BATTLE_MENU_BALLS
+	jr z, .bagOrBallsSelected
 	cp $2
 	jp nz, PartyMenuOrRockOrRun
+	ld b, BAG_MENU_BATTLE
+.bagOrBallsSelected
 
 ; either the bag (normal battle) or bait (safari battle) was selected
 	ld a, [wLinkState]
@@ -2280,6 +2318,17 @@ DisplayBattleMenu::
 	jp DisplayBattleMenu
 
 .notLinkBattle
+; modified: remember which bag list to show (BagWasSelected is also re-entered
+; after an item fails); switching lists starts at the top
+	ld a, b
+	ld hl, wItemMenuMode
+	cp [hl]
+	ld [hl], a
+	jr z, .sameBagList
+	xor a
+	ld [wListScrollOffset], a
+	ld [wBagSavedMenuItem], a
+.sameBagList
 	call SaveScreenTilesToBuffer2
 	ld a, [wBattleType]
 	cp BATTLE_TYPE_SAFARI
@@ -2311,6 +2360,8 @@ BagWasSelected:
 	ld [wListPointer], a
 	ld a, h
 	ld [wListPointer + 1], a
+	ld a, [hl] ; modified: list count, for DisplayListMenuIDKeepCount
+	ld [wListCount], a
 	jr DisplayBagMenu
 
 SimulatedInputBattleItemList:
@@ -2325,6 +2376,9 @@ DisplayPlayerBag:
 	ld [wListPointer], a
 	ld a, h
 	ld [wListPointer + 1], a
+	ld a, [wItemMenuMode] ; modified: BAG_MENU_BATTLE (ITEM) or BAG_MENU_BALLS (BALLS)
+	ld d, a
+	callfar PrepareBagItemMenu ; modified: hide TMs/HMs and key items except POKE_FLUTE (sets wListCount)
 
 DisplayBagMenu:
 	xor a
@@ -2333,7 +2387,7 @@ DisplayBagMenu:
 	ld [wListMenuID], a
 	ld a, [wBagSavedMenuItem]
 	ld [wCurrentMenuItem], a
-	call DisplayListMenuID
+	call DisplayListMenuIDKeepCount ; modified: was DisplayListMenuID
 	ld a, [wCurrentMenuItem]
 	ld [wBagSavedMenuItem], a
 	ld a, $0

@@ -557,7 +557,13 @@ NEXTU
 wUnusedFlag::
 wBoostExpByExpAll:: db
 
-	ds 59
+; modified: EXP.SHARE state for GainExperience, taken from the padding below (was ds 59)
+; nonzero while giving the EXP.SHARE share to party mons that didn't fight
+wExpShareMode:: db
+; big-endian; 1/4 of the exp gained by the mon in battle
+wExpShareAmount:: dw
+
+	ds 56
 
 wNPCMovementDirections2:: ds 10
 ; used in Pallet Town scripted movement
@@ -2346,8 +2352,9 @@ wLastBlackoutMap:: db
 ; destination map (for certain types of special warps, not ordinary walking)
 wDestinationMap:: db
 
-; initialized to $ff, but nothing ever reads it
-wUnusedPlayerDataByte:: db
+; modified: was wUnusedPlayerDataByte (initialized to $ff, never read).
+; BAG_MENU_ITEMS or BAG_MENU_KEY_ITEMS while the start menu ITEM/KEY ITEMS list is open
+wItemMenuMode:: db
 
 ; used to store the tile in front of the boulder when trying to push a boulder
 ; also used to store the result of the collision check ($ff for a collision and $00 for no collision)

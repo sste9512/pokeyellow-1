@@ -35,6 +35,23 @@ _ViridianCityOldManLosingMyTouchText::
 	line "at #MON MART."
 	done
 
+; modified: texts for the tutorial POKé BALL gift
+_ViridianCityOldManTakeTheseBallsText::
+	text "Oh, wait! I saved"
+	line "these for you."
+	cont "Take them!"
+	prompt
+
+_ViridianCityOldManReceivedBallsText::
+	text "<PLAYER> received"
+	line "5 # BALLs!@"
+	text_end
+
+_ViridianCityOldManBallsNoRoomText::
+	text "Oh, your bag is"
+	line "full. Never mind."
+	done
+
 _ViridianCityYoungster1Text::
 	text "Those # BALLs"
 	line "at your waist!"

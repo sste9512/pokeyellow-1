@@ -28,7 +28,7 @@ TextBoxTextAndCoordTable:
 	text_box_text USE_TOSS_MENU_TEMPLATE,            13, 10, 19, 14, UseTossText,             15, 11
 	text_box_text JP_SAVE_MESSAGE_MENU_TEMPLATE,      0,  0,  7,  5, JapaneseSaveMessageText,  2,  2
 	text_box_text JP_SPEED_OPTIONS_MENU_TEMPLATE,     0,  6,  5, 10, JapaneseSpeedOptionsText, 2,  7
-	text_box_text BATTLE_MENU_TEMPLATE,               8, 12, 19, 17, BattleMenuText,          10, 14
+	text_box_text BATTLE_MENU_TEMPLATE,               0, 12, 19, 17, BattleMenuText,           2, 14 ; modified: was 8, 12, 19, 17 / 10, 14 (full width for BALLS)
 	text_box_text SAFARI_BATTLE_MENU_TEMPLATE,        0, 12, 19, 17, SafariZoneBattleMenuText, 2, 14
 	text_box_text SWITCH_STATS_CANCEL_MENU_TEMPLATE, 11, 11, 19, 17, SwitchStatsCancelText,   13, 12
 	text_box_text BUY_SELL_QUIT_MENU_TEMPLATE,        0,  0, 10,  6, BuySellQuitText,          2,  1
@@ -65,9 +65,11 @@ JapaneseMainMenuText:
 	db   "つづきから"
 	next "さいしょから@"
 
+; modified: BALLS column added on the left; FIGHT/ITEM/<PK><MN>/RUN keep their
+; original screen columns (10 and 16), which the tutorial battle's cursor drawing relies on
 BattleMenuText:
-	db   "FIGHT <PK><MN>"
-	next "ITEM  RUN@"
+	db   "BALLS   FIGHT <PK><MN>"
+	next "        ITEM  RUN@"
 
 SafariZoneBattleMenuText:
 	db   "BALL×       BAIT"

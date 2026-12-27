@@ -2,6 +2,16 @@
 ; [wListMenuID] = list menu ID
 ; [wListPointer] = address of the list (2 bytes)
 DisplayListMenuID::
+; modified: read the entry count here, before the setup below
+	ld hl, wListPointer
+	ld a, [hli]
+	ld h, [hl]
+	ld l, a ; hl = address of the list
+	ld a, [hl] ; the first byte is the number of entries in the list
+	ld [wListCount], a
+; modified: new entry point; the caller has already set [wListCount], which may be
+; less than the list's real count to hide the entries after it (see PrepareBagItemMenu)
+DisplayListMenuIDKeepCount::
 	xor a
 	ldh [hAutoBGTransferEnabled], a ; disable auto-transfer
 	ld a, 1
@@ -19,13 +29,6 @@ DisplayListMenuID::
 	set BIT_NO_TEXT_DELAY, [hl]
 	xor a
 	ld [wMenuItemToSwap], a ; 0 means no item is currently being swapped
-	ld [wListCount], a
-	ld a, [wListPointer]
-	ld l, a
-	ld a, [wListPointer + 1]
-	ld h, a ; hl = address of the list
-	ld a, [hl] ; the first byte is the number of entries in the list
-	ld [wListCount], a
 	ld a, LIST_MENU_BOX
 	ld [wTextBoxID], a
 	call DisplayTextBoxID ; draw the menu text box
@@ -361,6 +364,16 @@ PrintListMenuEntries::
 	hlcoord 6, 4 ; coordinates of first list entry name
 	ld b, 4 ; print 4 names
 .loop
+; modified: also end the list at entry index [wListCount], so entries hidden
+; by DisplayListMenuIDKeepCount aren't printed
+	ld a, [wListScrollOffset]
+	add 4
+	sub b ; a = index of this entry
+	push hl
+	ld hl, wListCount
+	cp [hl]
+	pop hl
+	jp nc, .printCancelMenuItem
 	ld a, b
 	ld [wWhichPokemon], a
 	ld a, [de]
