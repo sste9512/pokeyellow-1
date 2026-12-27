@@ -430,3 +430,9 @@ INCLUDE "engine/debug/debug_menu.asm"
 SECTION "Mart Inventories", ROMX
 
 INCLUDE "data/items/mart_inventories.asm"
+
+
+; modified: TM/HM list screen opened from the start menu (StartMenu_TMHM)
+SECTION "TM HM List", ROMX
+
+INCLUDE "engine/menus/tmhm_list.asm"

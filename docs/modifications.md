@@ -79,3 +79,18 @@ Items whose price in `data/items/prices.asm` is 0 (Moon Stone, PP Up, Ether, Max
 **Reason:** TMs are reusable like HMs. They can still be tossed, sold, and stored in the PC like before.
 
 **Memory impact:** The code is a few bytes smaller. No RAM, list, or save-format changes. `IsItemHM` is kept because the toss, sell, and PC code still use it.
+
+## TMs/HMs start menu entry
+
+**Files:**
+- `engine/menus/draw_start_menu.asm`: new `TMs/HMs` entry under `ITEM`. Both menu boxes are 2 rows taller (16 rows with the Pokédex, so the box now spans the full screen height; 14 without), and `wMaxMenuItem` is 1 higher.
+- `home/start_menu.asm`: wraparound counts are 1 higher (8 items with the Pokédex, 7 without), and the dispatch has `StartMenu_TMHM` at index 3. Trainer info, Save/Reset, and Option moved to 4-6.
+- `engine/menus/start_sub_menus.asm`: new `StartMenu_TMHM`. It blocks use in the Colosseum/Trade Centre like `StartMenu_Item` does, then shows `DisplayTMHMList`. When a machine is picked, it sets `wCurItem` and calls `UseItem`, which runs the normal `ItemUseTMHM` flow ("Booted up a TM!", yes/no, party menu, learn move). Afterwards it restores the screen the same way the bag does for party-menu items and reopens the list at the same position. Exiting restores the overworld/start menu like `StartMenu_Option`.
+- `engine/menus/tmhm_list.asm` (new): `DisplayTMHMList`, a full-screen list of the TMs/HMs currently in the bag, in machine order (TM01-TM50, then HM01-HM05), 16 rows at a time, shown as `TM01 MEGA PUNCH` with a `▶` cursor. Up/Down move the cursor and scroll (held repeats), A picks, and B/Start exit. If the bag has no machines, it shows "No TMs or HMs.". The list position is passed in and out in `d`/`e`, and a pick is signaled with carry.
+- `main.asm`: includes the new file in a new floating ROMX section `"TM HM List"`.
+
+**Reason:** quick access to teaching TMs/HMs without scrolling through the bag.
+
+**Memory impact:** the new section is 406 bytes of ROMX, and bank 4 grew by 82 bytes. ROM0 free space went from 108 to 103 bytes. No new WRAM: the owned-machine list is built in `wBuffer` (count + at most `BAG_ITEM_CAPACITY` = 20 entries, which an `ASSERT` checks fits in its 30 bytes), and the screen borrows `wListScrollOffset`, `wCurrentMenuItem`, and `hJoy7`, restoring `wListScrollOffset` and `hJoy7` on exit so the bag's remembered scroll position is unaffected.
+
+**Note:** only machines in the bag are listed. Machines stored in the PC are not.

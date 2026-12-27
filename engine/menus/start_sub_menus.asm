@@ -675,6 +675,48 @@ StartMenu_Option::
 	call UpdateSprites
 	jp RedisplayStartMenu
 
+; modified: new start menu entry that lists the TMs/HMs in the bag.
+; Picking one runs the normal machine use (ItemUseTMHM), then returns to the list.
+StartMenu_TMHM::
+	ld a, [wLinkState]
+	dec a ; is the player in the Colosseum or Trade Centre?
+	jr nz, .notInCableClubRoom
+	ld hl, CannotUseItemsHereText
+	call PrintText
+	jr .exitMenu
+.notInCableClubRoom
+	ld de, 0 ; scroll offset, cursor row
+.showList
+	push de
+	xor a
+	ldh [hAutoBGTransferEnabled], a
+	call ClearScreen
+	call UpdateSprites
+	pop de
+	callfar DisplayTMHMList
+	jr nc, .exitMenu
+	push de ; list position, to return to it afterwards
+	xor a
+	ld [wPseudoItemID], a
+	ld a, [wUpdateSpritesEnabled]
+	push af
+	call UseItem
+	ld a, [wActionResultOrTookBattleTurn]
+	cp $02 ; the player chose not to use the machine, so no party menu was shown
+	jr z, .partyMenuNotDisplayed
+	call GBPalWhiteOutWithDelay3
+	call RestoreScreenTilesAndReloadTilePatterns
+.partyMenuNotDisplayed
+	pop af
+	ld [wUpdateSpritesEnabled], a
+	pop de
+	jr .showList
+.exitMenu
+	call LoadScreenTilesFromBuffer2
+	call LoadTextBoxTilePatterns
+	call UpdateSprites
+	jp RedisplayStartMenu
+
 SwitchPartyMon::
 	call SwitchPartyMon_InitVarOrSwapData ; swap data
 	ld a, [wSwappedMenuItem]
