@@ -6,6 +6,9 @@
 	const ITEMLISTMENU       ; $03 ; Start menu Item menu / Pokemart sell menu
 	const SPECIALLISTMENU    ; $04 ; list of special "items" e.g. floor list in elevators / list of badges
 
+; modified: max items a mart can sell; wItemList holds count byte + items + $ff terminator
+DEF MAX_MART_ITEMS EQU 20
+
 ; NamePointers indexes (see home/names2.asm)
 	const_def 1
 	const MONSTER_NAME  ; 1

@@ -424,3 +424,9 @@ INCLUDE "engine/pikachu/pikachu_emotions.asm"
 INCLUDE "engine/pikachu/pikachu_movement.asm"
 INCLUDE "engine/pikachu/pikachu_pic_animation.asm"
 INCLUDE "engine/debug/debug_menu.asm"
+
+
+; modified: mart item lists, read by DisplayPokemartDialogue via bankswitch
+SECTION "Mart Inventories", ROMX
+
+INCLUDE "data/items/mart_inventories.asm"

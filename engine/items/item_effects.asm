@@ -2513,11 +2513,8 @@ ItemUseTMHM:
 .notTeachingThunderboltOrThunderToPikachu
 	pop af
 	ld [wWhichPokemon], a
-
-	ld a, [wCurItem]
-	call IsItemHM
-	ret c
-	jp RemoveUsedItem
+	; modified: TMs are no longer consumed on use (like HMs)
+	ret
 
 BootedUpTMText:
 	text_far _BootedUpTMText

@@ -191,8 +191,16 @@ MACRO script_pokecenter_nurse
 ENDM
 
 	const TX_SCRIPT_MART ; $fe
+; modified: marts store a pointer to a mart_inventory in BANK(MartInventories)
+; instead of an inline item list, to keep the inventories out of ROM0
 MACRO script_mart
+	ASSERT BANK(\1) == BANK(MartInventories), "script_mart: \1 is not in the MartInventories section"
 	db TX_SCRIPT_MART
+	dw \1 ; inventory
+ENDM
+
+MACRO mart_inventory
+	ASSERT _NARG <= MAX_MART_ITEMS, "mart_inventory: {d:_NARG} items exceeds MAX_MART_ITEMS ({d:MAX_MART_ITEMS})"
 	db _NARG ; number of items
 	IF _NARG
 		db \# ; all item ids

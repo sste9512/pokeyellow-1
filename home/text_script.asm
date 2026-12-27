@@ -139,7 +139,17 @@ DisplayPokemartDialogue::
 	call PrintText
 	pop hl
 	inc hl
+	; modified: hl points to a dw inventory pointer in BANK(MartInventories)
+	ld a, [hli]
+	ld h, [hl]
+	ld l, a
+	ldh a, [hLoadedROMBank]
+	push af
+	ld a, BANK(MartInventories)
+	call BankswitchCommon
 	call LoadItemList
+	pop af
+	call BankswitchCommon
 	ld a, PRICEDITEMLISTMENU
 	ld [wListMenuID], a
 	homecall DisplayPokemartDialogue_

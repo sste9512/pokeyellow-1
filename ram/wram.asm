@@ -1231,7 +1231,8 @@ wPartyMenuHPBarColors:: ds PARTY_LENGTH
 
 wStatusScreenHPBarColor:: db
 
-	ds 7
+; modified: was ds 7; 6 bytes moved to wItemList so the WRAM section size is unchanged
+	ds 7 - (MAX_MART_ITEMS - 14)
 
 wCopyingSGBTileData::
 wWhichPartyMenuHPBar::
@@ -1261,8 +1262,9 @@ ENDU
 wGymCityName:: ds GYM_CITY_LENGTH
 
 wGymLeaderName:: ds NAME_LENGTH
-; mod here
-wItemList:: ds 64
+
+; modified: count byte + up to MAX_MART_ITEMS items + $ff terminator (was ds 16)
+wItemList:: ds MAX_MART_ITEMS + 2
 
 wListPointer:: dw
 
@@ -2523,7 +2525,7 @@ wBGPPalsBuffer:: ds NUM_ACTIVE_PALS * PAL_SIZE
 SECTION "Stack", WRAM0
 
 ; the stack grows downward
-	ds $bb - 1
+	ds $eb - 1
 wStack:: db
 
 ENDSECTION
