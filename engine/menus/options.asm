@@ -5,7 +5,8 @@
 	const OPT_BATTLE_STYLE ; 2
 	const OPT_SOUND        ; 3
 	const OPT_PRINTER      ; 4
-	const_skip 2
+	const OPT_GAME_SPEED   ; 5 (added)
+	const_skip 1           ; 6 (unused)
 	const OPT_CANCEL       ; 7
 DEF NUM_OPTIONS EQU const_value ; 8
 
@@ -47,7 +48,7 @@ OptionMenuJumpTable:
 	dw OptionsMenu_BattleStyle
 	dw OptionsMenu_SpeakerSettings
 	dw OptionsMenu_GBPrinterBrightness
-	dw OptionsMenu_Dummy
+	dw OptionsMenu_GameSpeed ; added
 	dw OptionsMenu_Dummy
 	dw OptionsMenu_Cancel
 
@@ -371,6 +372,84 @@ GetGBPrinterBrightness:
 	lb de, PRINTER_BRIGHTNESS_DARKER, PRINTER_BRIGHTNESS_LIGHTEST
 	ret
 
+; Game Speed option (added).
+; Lets the player speed up game logic (and matching SFX) without changing the
+; music tempo. See home/vblank.asm (DelayFrame / UpdateSFXForGameSpeed) for the
+; actual speed-up mechanism. The selection is stored in wGameSpeedIndex and the
+; derived multiplier (in half-units) in wGameSpeedMultiplier.
+	const_def
+	const OPT_GAME_SPEED_1X  ; 0 (1x,   multiplier 2)
+	const OPT_GAME_SPEED_15X ; 1 (1.5x, multiplier 3)
+	const OPT_GAME_SPEED_2X  ; 2 (2x,   multiplier 4)
+	const OPT_GAME_SPEED_25X ; 3 (2.5x, multiplier 5)
+	const OPT_GAME_SPEED_3X  ; 4 (3x,   multiplier 6)
+DEF NUM_GAME_SPEED_OPTS EQU const_value ; 5
+
+OptionsMenu_GameSpeed:
+	ld a, [wGameSpeedIndex]
+	ld c, a
+	ldh a, [hJoy5]
+	bit B_PAD_RIGHT, a
+	jr nz, .pressedRight
+	bit B_PAD_LEFT, a
+	jr nz, .pressedLeft
+	jr .nonePressed
+
+.pressedRight
+	ld a, c
+	cp NUM_GAME_SPEED_OPTS - 1
+	jr c, .increase
+	ld c, -1
+.increase
+	inc c
+	jr .save
+
+.pressedLeft
+	ld a, c
+	and a
+	jr nz, .decrease
+	ld c, NUM_GAME_SPEED_OPTS
+.decrease
+	dec c
+
+.save
+	ld a, c
+	ld [wGameSpeedIndex], a
+	; multiplier (half-units) = index + 2: 2, 3, 4, 5, 6
+	add 2
+	ld [wGameSpeedMultiplier], a
+	; reset the pacing accumulators so the new speed takes effect cleanly
+	xor a
+	ld [wGameSpeedAccumulator], a
+	ld [wSFXSpeedAccumulator], a
+
+.nonePressed
+	ld b, 0
+	ld hl, .Strings
+	add hl, bc
+	add hl, bc
+	ld e, [hl]
+	inc hl
+	ld d, [hl]
+	hlcoord 8, 12
+	call PlaceString
+	and a ; clear carry flag
+	ret
+
+.Strings:
+; entries correspond to OPT_GAME_SPEED_* constants
+	dw .Normal
+	dw .Speed15
+	dw .Speed2
+	dw .Speed25
+	dw .Speed3
+
+.Normal:  db "NORMAL@"
+.Speed15: db "×1.5  @"
+.Speed2:  db "×2    @"
+.Speed25: db "×2.5  @"
+.Speed3:  db "×3    @"
+
 OptionsMenu_Dummy:
 	and a ; clear carry flag
 	ret
@@ -404,9 +483,9 @@ OptionsControl:
 	scf
 	ret
 .doNotWrap
-	cp OPT_PRINTER ; skip the next two dummy options
+	cp OPT_GAME_SPEED ; skip the unused option (6) between GameSpeed and Cancel
 	jr c, .increase
-	ld [hl], OPT_CANCEL - 1 ; Cancel is after Print
+	ld [hl], OPT_CANCEL - 1 ; Cancel is after GameSpeed
 .increase
 	inc [hl]
 	scf
@@ -414,9 +493,9 @@ OptionsControl:
 
 .pressedUp
 	ld a, [hl]
-	cp OPT_CANCEL ; skip the previous two dummy options
+	cp OPT_CANCEL ; skip the unused option (6) between GameSpeed and Cancel
 	jr nz, .doNotSkip
-	ld [hl], OPT_PRINTER ; Print is before Cancel
+	ld [hl], OPT_GAME_SPEED ; GameSpeed is before Cancel
 	scf
 	ret
 .doNotSkip
@@ -456,7 +535,7 @@ InitOptionsMenu:
 	call PlaceString
 	xor a
 	ld [wOptionsCursorLocation], a
-	ld c, 5 ; the number of options to loop through
+	ld c, 6 ; the number of options to loop through (added GAME SPEED)
 .loop
 	push bc
 	call GetOptionPointer ; updates the next option
@@ -477,7 +556,8 @@ AllOptionsText:
 	next "ANIMATION  :"
 	next "BATTLESTYLE:"
 	next "SOUND:"
-	next "PRINT:@"
+	next "PRINT:"
+	next "SPEED:@" ; added (row 12)
 
 OptionMenuCancelText:
 	db "CANCEL@"

@@ -75,7 +75,22 @@ wTempoModifier:: db
 
 wc0f3:: dw
 
-	ds 11
+; --- Game Speed feature (added) ---
+; Current OPTIONS "SPEED" selection (OPT_GAME_SPEED_* index, 0-4).
+wGameSpeedIndex:: db
+; Speed multiplier expressed in half-units (2 = 1x, 3 = 1.5x, 4 = 2x,
+; 5 = 2.5x, 6 = 3x). A value < 3 is treated as normal (1x) speed.
+; Used by DelayFrame (logic pacing) and VBlank (SFX speed-up).
+wGameSpeedMultiplier:: db
+; Fixed-point accumulator used by DelayFrame to decide, per logic frame,
+; whether to actually wait for a real VBlank.
+wGameSpeedAccumulator:: db
+; Fixed-point accumulator used by VBlank to decide how many extra SFX-only
+; audio updates to run so SFX stays in sync with the sped-up visuals.
+wSFXSpeedAccumulator:: db
+; --- end Game Speed feature ---
+
+	ds 7
 
 
 SECTION "Sprite State Data", WRAM0

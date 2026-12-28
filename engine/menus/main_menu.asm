@@ -129,6 +129,14 @@ InitOptions:
 	ld [wOptions], a
 	ld a, 64 ; audio?
 	ld [wPrinterSettings], a
+	; Game Speed feature (added): default to normal (1x) speed.
+	; index 0 (1x) and multiplier 2 (half-units); clear the pacing accumulators.
+	xor a
+	ld [wGameSpeedIndex], a
+	ld [wGameSpeedAccumulator], a
+	ld [wSFXSpeedAccumulator], a
+	ld a, 2
+	ld [wGameSpeedMultiplier], a
 	ret
 
 Func_5cc1:

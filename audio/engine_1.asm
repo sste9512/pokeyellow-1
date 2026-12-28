@@ -1,5 +1,43 @@
 ; The first of four partially duplicated sound engines.
 
+; Game Speed feature (added):
+; Advance only the SFX channels (CHAN5-CHAN8), leaving the music channels
+; (CHAN1-CHAN4) untouched. VBlank calls this extra times when a game-speed
+; multiplier is active so that sound effects play faster to match the
+; sped-up visuals, while music tempo (driven by the once-per-frame
+; Audio1_UpdateMusic call) is unaffected.
+Audio1_UpdateSFX::
+	ld c, CHAN5
+	jr Audio1_UpdateMusic.loop
+
+; Game Speed feature (added): run extra SFX-only audio updates based on the
+; current speed multiplier so sound effects advance at the same rate as the
+; sped-up visuals. Called from VBlank while this (the audio) ROM bank is
+; loaded. Clobbers a/b/c (VBlank has already saved all registers it needs).
+UpdateSFXForGameSpeed::
+	ld a, [wGameSpeedMultiplier]
+	sub 2 ; extra SFX ticks accumulate at (M - 2) per frame
+	ret c ; multiplier < 2: treat as normal speed, no extra ticks
+	ret z ; multiplier == 2 (1x): no extra ticks
+	ld b, a ; b = accumulator increment (M - 2)
+	ld a, [wSFXSpeedAccumulator]
+	add b
+	ld b, a ; b = updated accumulator
+.loop
+	ld a, b
+	cp 2
+	jr c, .done ; accumulator < 2: no (more) extra SFX ticks this frame
+	sub 2
+	ld b, a
+	push bc
+	call Audio1_UpdateSFX ; advance only the SFX channels (CHAN5-CHAN8)
+	pop bc
+	jr .loop
+.done
+	ld a, b
+	ld [wSFXSpeedAccumulator], a
+	ret
+
 Audio1_UpdateMusic::
 	ld c, CHAN1
 .loop
