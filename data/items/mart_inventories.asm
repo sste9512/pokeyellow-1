@@ -7,7 +7,8 @@ ViridianMartInventory::
 	mart_inventory POKE_BALL, POTION, ANTIDOTE, PARLYZ_HEAL, BURN_HEAL, \
 	  ESCAPE_ROPE, REPEL, AWAKENING, ICE_HEAL, SUPER_POTION, \
 	  TM_REFLECT, TM_RAZOR_WIND, TM_EGG_BOMB, \ ; modified: TMs added
-	  EXP_SHARE ; modified: EXP.SHARE added
+	  EXP_SHARE, \ ; modified: EXP.SHARE added
+	  MASTER_BALL ; modified: MASTER BALL added (150,000)
 
 PewterMartInventory::
 	mart_inventory POKE_BALL, POTION, ESCAPE_ROPE, ANTIDOTE, BURN_HEAL, AWAKENING, PARLYZ_HEAL, \
@@ -65,4 +66,5 @@ SaffronMartInventory::
 
 IndigoPlateauLobbyInventory::
 	mart_inventory ULTRA_BALL, GREAT_BALL, FULL_RESTORE, MAX_POTION, FULL_HEAL, REVIVE, MAX_REPEL, \
-	  POKE_BALL, HYPER_POTION, ESCAPE_ROPE
+	  POKE_BALL, HYPER_POTION, ESCAPE_ROPE, \
+	  MASTER_BALL ; modified: MASTER BALL added (150,000)

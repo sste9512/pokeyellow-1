@@ -127,6 +127,23 @@ Items whose price in `data/items/prices.asm` is 0 (Moon Stone, PP Up, Ether, Max
 
 **Memory impact:** ROM0 free space went from 93 to 83 bytes. No new RAM (one renamed, previously unused byte).
 
+## MASTER BALL sold at Viridian and Indigo Plateau marts
+
+**Files:**
+- `data/items/prices.asm`: `MASTER_BALL` price changed from 0 to `bcd3 150000`.
+- `data/items/mart_inventories.asm`: `MASTER_BALL` appended to `ViridianMartInventory` (now 15 items) and `IndigoPlateauLobbyInventory` (now 11 items). Both are under `MAX_MART_ITEMS` (20), which the `mart_inventory` macro asserts.
+- `engine/events/pokemart.asm`: new local `.getMaxBuyQuantity`, which replaces the fixed `ld a, 99` before `DisplayChooseQuantityMenu` in the buy path.
+
+**Why the quantity cap:** mart totals are 3-byte BCD, and `AddBCD` saturates at 999,999. With 99 as the maximum, buying 7 to 99 Master Balls would have cost exactly ¥999,999. `.getMaxBuyQuantity` adds `hItemPrice` to the scratch `hMoney` until the BCD carry sets (or 99 is reached), so the maximum is the largest quantity whose total fits: 6 for Master Ball. Items costing ≤ ¥10,101 still allow 99, so existing items are unaffected. `hMoney` is reinitialized by `DisplayChooseQuantityMenu`.
+
+**Side effects:**
+- A Master Ball now sells for ¥75,000, including the free one from Silph Co., which was unsellable before.
+- The sell path still allows up to the stack size. Selling more than 6 Master Balls at once would show and pay a saturated (lower) total. That is a loss for the player, not an exploit, and is left unchanged.
+
+**Tested** in PyBoy on the debug build: with the parcel events set, ¥999,999, and no Master Balls, the Viridian Mart buy list showed `MASTER BALL ¥150000`. Pressing DOWN from ×01 wrapped to ×06 at ¥900,000. Buying gave MASTER BALL ×6 and left ¥99,999.
+
+**Memory impact:** no RAM changes. About 30 bytes of code were added to the Pokémart bank, and the ROM builds cleanly.
+
 ## Viridian old man gives 5 POKé BALLs after the catch tutorial
 
 **Files:**

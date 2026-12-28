@@ -149,7 +149,8 @@ DisplayPokemartDialogue_::
 	ld [wListMenuID], a
 	call DisplayListMenuID
 	jr c, .returnToMainPokemartMenu ; if the player closed the menu
-	ld a, 99
+	; modified: cap the quantity so the 3-byte BCD total can't saturate at 999,999
+	call .getMaxBuyQuantity
 	ld [wMaxItemQuantity], a
 	xor a
 	ldh [hHalveItemPrices], a ; don't halve item prices when buying
@@ -204,6 +205,40 @@ DisplayPokemartDialogue_::
 	ld hl, PokemartAnythingElseText
 	call PrintText
 	jp .loop
+; modified: returns a = largest quantity (1-99) whose total price fits in 999,999.
+; Uses hMoney as scratch; DisplayChooseQuantityMenu reinitializes it.
+.getMaxBuyQuantity
+	xor a
+	ldh [hMoney], a
+	ldh [hMoney + 1], a
+	ldh [hMoney + 2], a
+	ld b, a
+.maxQuantityLoop
+	ld a, b
+	cp 99
+	jr z, .gotMaxQuantity
+	ld de, hMoney + 2
+	ld hl, hItemPrice + 2
+	ld c, 3
+	and a
+.maxQuantityAdd
+	ld a, [de]
+	adc [hl]
+	daa
+	ld [de], a
+	dec de
+	dec hl
+	dec c
+	jr nz, .maxQuantityAdd
+	jr c, .gotMaxQuantity
+	inc b
+	jr .maxQuantityLoop
+.gotMaxQuantity
+	ld a, b
+	and a
+	ret nz
+	inc a
+	ret
 .isThereEnoughMoney
 	ld de, wPlayerMoney
 	ld hl, hMoney
